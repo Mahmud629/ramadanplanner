@@ -4,15 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { useRamadan } from "@/lib/useRamadan";
 import { ramadanDates } from "@/lib/ramadan";
-import { digits } from "@/lib/i18n";
+import { digits, type Key } from "@/lib/i18n";
 import { bestStreak, prayerPred, prayersCount, ramadanScore } from "@/lib/score";
 import { CITIES } from "@/lib/cities";
-import { db, type DayEntry, type Method, type Settings } from "@/lib/db";
+import { db, type DayEntry, type Method, type NotifyKinds, type Settings } from "@/lib/db";
 import { QURAN_SOURCE } from "@/content";
-import { Icon, SubHead } from "./ui";
+import { Chip, Icon, SubHead } from "./ui";
 import { useInstall } from "@/lib/install";
 import { downloadIcs, ramadanIcs } from "@/lib/ics";
-import { saveFile } from "@/lib/native";
+import { isNative, saveFile } from "@/lib/native";
+import { exactAlarmsAllowed, NOTIFY_KINDS, openExactAlarmSetting, requestNotify } from "@/lib/notify";
 import EidCard from "./EidCard";
 import Qibla from "./Qibla";
 import Trophies from "./Trophies";
@@ -545,29 +546,17 @@ function SettingsPanel({ now, onBack }: { now: Date; onBack: () => void }) {
         </label>
       </section>
 
+      <NotifySettings />
+      {!isNative() ? <CalendarAlarmsSection now={now} /> : null}
+
       <section className="section">
         <div className="between">
-          <h2>{t("reminders")}</h2>
-          <button
-            className="chip"
-            aria-pressed={settings.reminders}
-            onClick={async () => {
-              const on = !settings.reminders;
-              if (on && "Notification" in window && Notification.permission === "default") {
-                try {
-                  await Notification.requestPermission();
-                } catch {
-                  /* ignore */
-                }
-              }
-              updateSettings({ reminders: on });
-            }}
-          >
-            {settings.reminders ? t("on") : t("off")}
+          <h2>{t("soundsSetting")}</h2>
+          <button className="chip" aria-pressed={settings.sounds} onClick={() => updateSettings({ sounds: !settings.sounds })}>
+            {settings.sounds ? t("on") : t("off")}
           </button>
         </div>
-        <p className="tiny muted">{t("remindersNote")}</p>
-        <CalendarAlarms now={now} />
+        <p className="tiny muted">{t("soundsNote")}</p>
       </section>
 
       <section className="section">
@@ -590,6 +579,73 @@ function SettingsPanel({ now, onBack }: { now: Date; onBack: () => void }) {
         <p className="tiny muted">{t("analyticsNote")}</p>
       </section>
     </div>
+  );
+}
+
+/* ---------------- Notifications ---------------- */
+function NotifySettings() {
+  const { settings, updateSettings, t } = useStore();
+  const native = isNative();
+  const [denied, setDenied] = useState(false);
+  const [exactOk, setExactOk] = useState(true);
+  useEffect(() => {
+    if (!native || !settings.reminders) return;
+    const check = () => exactAlarmsAllowed().then(setExactOk);
+    check();
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
+  }, [native, settings.reminders]);
+  const labels: Record<keyof NotifyKinds, Key> = { prayers: "notifyPrayers", sehri: "notifySehri", iftar: "notifyIftar", dua: "notifyDua", checkin: "notifyCheckin" };
+  return (
+    <section className="section">
+      <div className="between">
+        <h2>{t("reminders")}</h2>
+        <button
+          className="chip"
+          aria-pressed={settings.reminders}
+          onClick={async () => {
+            const on = !settings.reminders;
+            if (on) {
+              const ok = await requestNotify();
+              setDenied(!ok);
+              if (!ok && native) return;
+            }
+            updateSettings({ reminders: on, notifyAsked: true });
+          }}
+        >
+          {settings.reminders ? t("on") : t("off")}
+        </button>
+      </div>
+      <p className="tiny muted">{native ? t("remindersNote") : t("remindersNoteWeb")}</p>
+      {denied && native ? <p className="small" style={{ color: "var(--rose)" }}>{t("notifyDenied")}</p> : null}
+      {settings.reminders && native ? (
+        <>
+          <div className="chips">
+            {NOTIFY_KINDS.map((k) => (
+              <Chip key={k} on={settings.notify[k]} onToggle={() => updateSettings({ notify: { ...settings.notify, [k]: !settings.notify[k] } })}>
+                {t(labels[k])}
+              </Chip>
+            ))}
+          </div>
+          {!exactOk ? (
+            <div className="stack" style={{ gap: 8 }}>
+              <p className="tiny muted">{t("exactAlarmNote")}</p>
+              <button className="btn small" onClick={() => openExactAlarmSetting()}>
+                {t("exactAlarmAllow")}
+              </button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function CalendarAlarmsSection({ now }: { now: Date }) {
+  return (
+    <section className="section">
+      <CalendarAlarms now={now} />
+    </section>
   );
 }
 

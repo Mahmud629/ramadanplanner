@@ -24,7 +24,7 @@ export function IftarMoment({ now, onClose }: { now: Date; onClose: () => void }
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    tap(60);
+    tap(60, false);
     if (settings.reminders) playChime();
   }, [settings.reminders]);
 

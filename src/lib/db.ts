@@ -57,6 +57,8 @@ export type Method =
   | "Turkey"
   | "MoonsightingCommittee";
 
+export type NotifyKinds = { prayers: boolean; sehri: boolean; iftar: boolean; dua: boolean; checkin: boolean };
+
 export type Settings = {
   id: "settings";
   onboarded: boolean;
@@ -76,7 +78,14 @@ export type Settings = {
   /** add this many minutes after sunset for iftar */
   iftarMargin: number;
   khatmGoal: number;
+  /** notifications on/off (Android app: scheduled even when the app is closed; website: only while it's open) */
   reminders: boolean;
+  /** which notifications to send */
+  notify: NotifyKinds;
+  /** the one-time "turn on notifications?" question has been answered */
+  notifyAsked: boolean;
+  /** tick and chime sounds */
+  sounds: boolean;
   analytics: boolean | null;
   qadaMadeUp: number;
   memorised: Record<string, "learning" | "done">;
@@ -174,6 +183,9 @@ export function defaultSettings(): Settings {
     iftarMargin: 0,
     khatmGoal: 1,
     reminders: false,
+    notify: { prayers: true, sehri: true, iftar: true, dua: true, checkin: true },
+    notifyAsked: false,
+    sounds: true,
     analytics: null,
     qadaMadeUp: 0,
     memorised: {},

@@ -5,12 +5,14 @@ import { useStore } from "@/lib/store";
 import { celebrate, onCelebrate, type Cheer } from "@/lib/celebrate";
 import type { Key } from "@/lib/i18n";
 import { Icon, tap } from "./ui";
+import { playSuccess } from "@/lib/sound";
 
 /** Returns cheer(key, vars) which shows the pop-up (unless turned off in Settings). */
 export function useCheer() {
   const { settings, t } = useStore();
   return useCallback(
     (key: Key, vars?: Record<string, string | number>, big = false) => {
+      playSuccess(big);
       if (!settings.cheers) return;
       celebrate(t(key, vars), big);
     },
@@ -28,7 +30,7 @@ export function Cheers() {
     () =>
       onCelebrate((c) => {
         setCheer(c);
-        tap(c.big ? 40 : 15);
+        tap(c.big ? 40 : 15, false);
         clearTimeout(timer.current);
         timer.current = setTimeout(() => setCheer(null), c.big ? 5200 : 4200);
       }),

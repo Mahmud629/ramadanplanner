@@ -1,5 +1,6 @@
 "use client";
 
+import { playTick } from "@/lib/sound";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { ayahGlobal } from "@/content";
@@ -180,13 +181,14 @@ export function Icon({ name, size = 22 }: { name: string; size?: number }) {
   }
 }
 
-/** A light haptic tick on supported phones. */
-export function tap(ms = 8) {
+/** A light haptic tick on supported phones, with a soft tick sound (unless sound is off or `sound` is false). */
+export function tap(ms = 8, sound = true) {
   try {
     if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate(ms);
   } catch {
     /* ignore */
   }
+  if (sound) playTick();
 }
 
 export function Check({ on }: { on: boolean }) {
@@ -195,7 +197,14 @@ export function Check({ on }: { on: boolean }) {
 
 export function CheckRow({ on, onToggle, children, disabled }: { on: boolean; onToggle: () => void; children: React.ReactNode; disabled?: boolean }) {
   return (
-    <button className="check-row" role="checkbox" aria-checked={on} onClick={onToggle} disabled={disabled} style={{ opacity: disabled ? 0.55 : 1 }}>
+    <button
+      className="check-row"
+      role="checkbox"
+      aria-checked={on}
+      onClick={() => {
+        playTick();
+        onToggle();
+      }} disabled={disabled} style={{ opacity: disabled ? 0.55 : 1 }}>
       <Check on={on} />
       <span>{children}</span>
     </button>
@@ -204,7 +213,13 @@ export function CheckRow({ on, onToggle, children, disabled }: { on: boolean; on
 
 export function Chip({ on, onToggle, children, disabled, tone }: { on: boolean; onToggle: () => void; children: React.ReactNode; disabled?: boolean; tone?: "gold" }) {
   return (
-    <button className={`chip${tone ? " " + tone : ""}`} aria-pressed={on} onClick={onToggle} disabled={disabled}>
+    <button
+      className={`chip${tone ? " " + tone : ""}`}
+      aria-pressed={on}
+      onClick={() => {
+        playTick();
+        onToggle();
+      }} disabled={disabled}>
       {on ? <Icon name="check" size={14} /> : null}
       {children}
     </button>

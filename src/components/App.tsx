@@ -13,7 +13,9 @@ import { IftarMoment } from "./Moments";
 import { Cheers } from "./Cheers";
 import { MilestoneWatcher } from "./Trophies";
 import { playChime } from "@/lib/chime";
-import { setBarsStyle } from "@/lib/native";
+import { isNative, setBarsStyle } from "@/lib/native";
+import { setSoundOn } from "@/lib/sound";
+import { requestNotify, syncNotifications } from "@/lib/notify";
 import { Icon, Toast } from "./ui";
 import { dayIndexFor, longDate } from "@/lib/ramadan";
 import "@/lib/install";
@@ -56,10 +58,37 @@ function Shell() {
     window.scrollTo({ top: 0 });
   }, [tab, viewDate]);
 
-  // in-app reminders: 15 minutes before sehri ends, and at iftar
+  useEffect(() => {
+    setSoundOn(settings.sounds);
+  }, [settings.sounds]);
+
+  // Android app: hand every reminder for the rest of Ramadan to the phone, so they ring even when the app is closed.
+  // Re-planned whenever anything that changes the times or the wording changes.
+  const notifyKey = JSON.stringify([
+    settings.reminders,
+    settings.notify,
+    settings.lang,
+    settings.locationMode,
+    settings.cityId,
+    settings.gps,
+    settings.method,
+    settings.madhab,
+    settings.hijriAdjust,
+    settings.startOverride,
+    settings.sehriMargin,
+    settings.iftarMargin,
+  ]);
+  useEffect(() => {
+    if (!ready || !settings.onboarded || !isNative()) return;
+    const id = setTimeout(() => syncNotifications(settings), 1200);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, settings.onboarded, notifyKey, rd.today]);
+
+  // in-app reminders on the website: 15 minutes before sehri ends, and at iftar (the Android app uses real notifications)
   const fired = useRef<Set<string>>(new Set());
   useEffect(() => {
-    if (!settings.reminders || !rd.info.isRamadan) return;
+    if (!settings.reminders || !rd.info.isRamadan || isNative()) return;
     const notify = (key: string, text: string) => {
       if (fired.current.has(key)) return;
       fired.current.add(key);
@@ -166,7 +195,7 @@ function Shell() {
         </nav>
       </div>
 
-      {!settings.onboarded ? <Onboarding /> : settings.analytics === null ? <ConsentBar /> : null}
+      {!settings.onboarded ? <Onboarding /> : settings.analytics === null ? <ConsentBar /> : isNative() && !settings.reminders && !settings.notifyAsked ? <NotifyPrompt /> : null}
       {showIftar ? <IftarMoment now={now} onClose={() => {}} /> : null}
       {settings.analytics ? <Analytics /> : null}
       {toast ? <Toast text={toast} onDone={() => setToast(null)} /> : null}
@@ -207,6 +236,36 @@ function Onboarding() {
         </div>
         <button className="btn primary" onClick={() => updateSettings({ onboarded: true })}>
           {t("start")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Android app: a one-time question to turn on notifications. */
+function NotifyPrompt() {
+  const { t, updateSettings } = useStore();
+  const [denied, setDenied] = useState(false);
+  return (
+    <div className="toast" style={{ background: "var(--surface-2)", color: "var(--ink)", border: "1px solid var(--line-strong)", fontWeight: 400, width: "min(560px, calc(100% - 32px))" }}>
+      <p className="small" style={{ marginBottom: 10 }}>
+        {denied ? t("notifyDenied") : t("notifyAsk")}
+      </p>
+      <div className="row">
+        {!denied ? (
+          <button
+            className="btn small primary"
+            onClick={async () => {
+              const ok = await requestNotify();
+              if (ok) updateSettings({ reminders: true, notifyAsked: true });
+              else setDenied(true);
+            }}
+          >
+            {t("notifyTurnOn")}
+          </button>
+        ) : null}
+        <button className="btn small" onClick={() => updateSettings({ notifyAsked: true })}>
+          {denied ? t("close") : t("notNow")}
         </button>
       </div>
     </div>

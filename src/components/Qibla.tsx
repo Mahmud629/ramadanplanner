@@ -121,7 +121,7 @@ export default function Qibla({ onBack }: { onBack: () => void }) {
   const aligned = live && off <= 4;
   const wasAligned = useRef(false);
   useEffect(() => {
-    if (aligned && !wasAligned.current) tap(60);
+    if (aligned && !wasAligned.current) tap(60, false);
     wasAligned.current = aligned;
   }, [aligned]);
 
