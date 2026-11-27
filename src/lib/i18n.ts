@@ -347,8 +347,8 @@ const S = {
   clear: { en: "Clear", bn: "মুছুন" },
   reminders: { en: "Notifications", bn: "নোটিফিকেশন" },
   remindersNote: {
-    en: "Rings at each prayer time, before sehri ends, at iftar, with today's dua in the morning and a reminder at night to fill in the day, even when the app is closed.",
-    bn: "প্রতি ওয়াক্তের শুরুতে, সেহরি শেষের আগে, ইফতারে, সকালে আজকের দোয়া এবং রাতে দিনের হিসাব পূরণের কথা মনে করিয়ে দেবে, অ্যাপ বন্ধ থাকলেও।",
+    en: "Rings at every prayer time and brings the day's dua, ayah and hadith, every day of the year. In Ramadan it also reminds you before sehri ends, at iftar with the iftar dua, and at night to fill in the day. Works even when the app is closed.",
+    bn: "প্রতি ওয়াক্তের শুরুতে জানাবে, আর সারা বছর প্রতিদিন আজকের দোয়া, আয়াত ও হাদিস পাঠাবে। রমাদানে সেহরি শেষের আগে, ইফতারে ইফতারের দোয়াসহ এবং রাতে দিনের হিসাব পূরণের কথাও মনে করিয়ে দেবে। অ্যাপ বন্ধ থাকলেও কাজ করবে।",
   },
   remindersNoteWeb: {
     en: "A website can only alert you while it's open. For notifications when it's closed, install the Android app, or add the calendar alarms below.",
@@ -359,9 +359,25 @@ const S = {
   notifyIftar: { en: "Iftar", bn: "ইফতার" },
   notifyDua: { en: "Today's dua", bn: "আজকের দোয়া" },
   notifyCheckin: { en: "Night check-in", bn: "রাতের হিসাব" },
+  notifyDeniedWeb: {
+    en: "Notifications are blocked for this site. Allow them from the lock icon next to the address bar.",
+    bn: "এই সাইটের নোটিফিকেশন বন্ধ আছে। ঠিকানা বারের পাশের তালা আইকন থেকে অনুমতি দিন।",
+  },
+  notifyAyat: { en: "Today's ayah", bn: "আজকের আয়াত" },
+  notifyHadith: { en: "Today's hadith", bn: "আজকের হাদিস" },
+  notifyAllow: { en: "Allow notifications", bn: "নোটিফিকেশনের অনুমতি দিন" },
+  notifyTest: { en: "Send a test notification", bn: "পরীক্ষামূলক নোটিফিকেশন পাঠান" },
+  notifyTestSent: { en: "It will arrive in 5 seconds.", bn: "৫ সেকেন্ডের মধ্যে আসবে।" },
+  notifyStatus: { en: "{n} reminders scheduled. Next: {title}, {when}.", bn: "{n}টি রিমাইন্ডার নির্ধারিত। পরেরটি: {title}, {when}।" },
+  notifyNone: { en: "No reminders scheduled yet.", bn: "এখনো কোনো রিমাইন্ডার নির্ধারিত হয়নি।" },
+  notifyError: { en: "Couldn't schedule reminders: {e}", bn: "রিমাইন্ডার নির্ধারণ করা যায়নি: {e}" },
+  batteryNote: {
+    en: "If a reminder doesn't arrive, set this app's battery use to \"No restrictions\" or \"Unrestricted\" in the phone's Settings. Phones like Xiaomi, Oppo, Vivo and Samsung often silence apps to save battery.",
+    bn: "কোনো রিমাইন্ডার না এলে ফোনের সেটিংসে এই অ্যাপের ব্যাটারি ব্যবহার \"No restrictions\" বা \"Unrestricted\" করে দিন। শাওমি, অপো, ভিভো, স্যামসাং ইত্যাদি ফোন ব্যাটারি বাঁচাতে অনেক সময় অ্যাপ চুপ করিয়ে দেয়।",
+  },
   notifyAsk: {
-    en: "Turn on notifications for prayer times, sehri, iftar and today's dua?",
-    bn: "নামাযের ওয়াক্ত, সেহরি, ইফতার ও আজকের দোয়ার নোটিফিকেশন চালু করবেন?",
+    en: "Turn on notifications for prayer times, sehri, iftar, and the day's dua, ayah and hadith?",
+    bn: "নামাযের ওয়াক্ত, সেহরি, ইফতার এবং আজকের দোয়া, আয়াত ও হাদিসের নোটিফিকেশন চালু করবেন?",
   },
   notifyTurnOn: { en: "Turn on", bn: "চালু করুন" },
   notNow: { en: "Not now", bn: "এখন না" },

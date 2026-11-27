@@ -57,7 +57,7 @@ export type Method =
   | "Turkey"
   | "MoonsightingCommittee";
 
-export type NotifyKinds = { prayers: boolean; sehri: boolean; iftar: boolean; dua: boolean; checkin: boolean };
+export type NotifyKinds = { prayers: boolean; sehri: boolean; iftar: boolean; dua: boolean; ayat: boolean; hadith: boolean; checkin: boolean };
 
 export type Settings = {
   id: "settings";
@@ -183,7 +183,7 @@ export function defaultSettings(): Settings {
     iftarMargin: 0,
     khatmGoal: 1,
     reminders: false,
-    notify: { prayers: true, sehri: true, iftar: true, dua: true, checkin: true },
+    notify: { prayers: true, sehri: true, iftar: true, dua: true, ayat: true, hadith: true, checkin: true },
     notifyAsked: false,
     sounds: true,
     analytics: null,
