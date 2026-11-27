@@ -13,7 +13,7 @@ import { Chip, Icon, SubHead } from "./ui";
 import { useInstall } from "@/lib/install";
 import { downloadIcs, ramadanIcs } from "@/lib/ics";
 import { isNative, saveFile } from "@/lib/native";
-import { exactAlarmsAllowed, NOTIFY_KINDS, openExactAlarmSetting, requestNotify } from "@/lib/notify";
+import { exactAlarmsAllowed, NOTIFY_KINDS, notifyKinds, notifyPermission, openExactAlarmSetting, readNotifyStatus, requestNotify, testNotification, type NotifyStatus } from "@/lib/notify";
 import EidCard from "./EidCard";
 import Qibla from "./Qibla";
 import Trophies from "./Trophies";
@@ -585,17 +585,31 @@ function SettingsPanel({ now, onBack }: { now: Date; onBack: () => void }) {
 /* ---------------- Notifications ---------------- */
 function NotifySettings() {
   const { settings, updateSettings, t } = useStore();
+  const lang = settings.lang;
   const native = isNative();
-  const [denied, setDenied] = useState(false);
+  const kinds = notifyKinds(settings);
+  const [perm, setPerm] = useState("granted");
   const [exactOk, setExactOk] = useState(true);
+  const [status, setStatus] = useState<NotifyStatus | null>(null);
+  const [testMsg, setTestMsg] = useState("");
   useEffect(() => {
-    if (!native || !settings.reminders) return;
-    const check = () => exactAlarmsAllowed().then(setExactOk);
+    const check = () => {
+      notifyPermission().then(setPerm);
+      if (native) exactAlarmsAllowed().then(setExactOk);
+      setStatus(readNotifyStatus());
+    };
     check();
     document.addEventListener("visibilitychange", check);
-    return () => document.removeEventListener("visibilitychange", check);
+    window.addEventListener("rp-notify-status", check);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("rp-notify-status", check);
+    };
   }, [native, settings.reminders]);
-  const labels: Record<keyof NotifyKinds, Key> = { prayers: "notifyPrayers", sehri: "notifySehri", iftar: "notifyIftar", dua: "notifyDua", checkin: "notifyCheckin" };
+  const labels: Record<keyof NotifyKinds, Key> = { prayers: "notifyPrayers", sehri: "notifySehri", iftar: "notifyIftar", dua: "notifyDua", ayat: "notifyAyat", hadith: "notifyHadith", checkin: "notifyCheckin" };
+  const blocked = settings.reminders && perm !== "granted";
+  const fmt = (ms: number) =>
+    new Date(ms).toLocaleString(lang === "bn" ? "bn-BD" : "en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   return (
     <section className="section">
       <div className="between">
@@ -605,11 +619,7 @@ function NotifySettings() {
           aria-pressed={settings.reminders}
           onClick={async () => {
             const on = !settings.reminders;
-            if (on) {
-              const ok = await requestNotify();
-              setDenied(!ok);
-              if (!ok && native) return;
-            }
+            if (on) setPerm((await requestNotify()) ? "granted" : "denied");
             updateSettings({ reminders: on, notifyAsked: true });
           }}
         >
@@ -617,16 +627,34 @@ function NotifySettings() {
         </button>
       </div>
       <p className="tiny muted">{native ? t("remindersNote") : t("remindersNoteWeb")}</p>
-      {denied && native ? <p className="small" style={{ color: "var(--rose)" }}>{t("notifyDenied")}</p> : null}
+      {blocked ? (
+        <div className="stack" style={{ gap: 8 }}>
+          <p className="small" style={{ color: "var(--rose)" }}>
+            {native ? t("notifyDenied") : t("notifyDeniedWeb")}
+          </p>
+          <button className="btn small primary" onClick={async () => setPerm((await requestNotify()) ? "granted" : "denied")}>
+            {t("notifyAllow")}
+          </button>
+        </div>
+      ) : null}
       {settings.reminders && native ? (
         <>
           <div className="chips">
             {NOTIFY_KINDS.map((k) => (
-              <Chip key={k} on={settings.notify[k]} onToggle={() => updateSettings({ notify: { ...settings.notify, [k]: !settings.notify[k] } })}>
+              <Chip key={k} on={kinds[k]} onToggle={() => updateSettings({ notify: { ...kinds, [k]: !kinds[k] } })}>
                 {t(labels[k])}
               </Chip>
             ))}
           </div>
+          {status && !blocked ? (
+            <p className="tiny muted">
+              {status.error
+                ? t("notifyError", { e: status.error })
+                : status.next
+                  ? t("notifyStatus", { n: digits(status.count, lang), title: status.next.title, when: fmt(status.next.at) })
+                  : t("notifyNone")}
+            </p>
+          ) : null}
           {!exactOk ? (
             <div className="stack" style={{ gap: 8 }}>
               <p className="tiny muted">{t("exactAlarmNote")}</p>
@@ -635,7 +663,23 @@ function NotifySettings() {
               </button>
             </div>
           ) : null}
+          <p className="tiny muted">{t("batteryNote")}</p>
         </>
+      ) : null}
+      {settings.reminders ? (
+        <div className="row">
+          <button
+            className="btn small"
+            onClick={async () => {
+              const ok = await testNotification(settings);
+              setTestMsg(ok ? t("notifyTestSent") : native ? t("notifyDenied") : t("notifyDeniedWeb"));
+              if (ok) setPerm("granted");
+            }}
+          >
+            {t("notifyTest")}
+          </button>
+          {testMsg ? <span className="tiny muted">{testMsg}</span> : null}
+        </div>
       ) : null}
     </section>
   );

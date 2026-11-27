@@ -81,7 +81,15 @@ function Shell() {
   useEffect(() => {
     if (!ready || !settings.onboarded || !isNative()) return;
     const id = setTimeout(() => syncNotifications(settings), 1200);
-    return () => clearTimeout(id);
+    // re-plan whenever the app comes back to the screen, so the next days are always covered
+    const onShow = () => {
+      if (document.visibilityState === "visible") syncNotifications(settings);
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => {
+      clearTimeout(id);
+      document.removeEventListener("visibilitychange", onShow);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, settings.onboarded, notifyKey, rd.today]);
 
